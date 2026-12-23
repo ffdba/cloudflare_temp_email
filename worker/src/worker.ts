@@ -11,6 +11,7 @@ import { api as adminApi } from './admin_api';
 import { api as apiSendMail } from './mails_api/send_mail_api'
 import { api as telegramApi } from './telegram_api'
 import { api as redeemApi } from './redeem_api'
+import { api as cfworkerCompatApi } from './cfworker_compat'
 
 import i18n from './i18n';
 import { ErrorCode } from './error_codes';
@@ -163,6 +164,11 @@ const checkoutUserRolePayload = async (
 
 // api auth
 app.use('/api/*', async (c, next) => {
+	if (c.req.path === "/api/mailboxes" || c.req.path === "/api/messages") {
+		// CFWorker compatibility adapter; it performs its own admin auth.
+		await next();
+		return;
+	}
 	if (c.req.path.startsWith("/api/new_address")) {
 		await checkUserPayload(c);
 		await next();
@@ -302,6 +308,7 @@ app.route('/', adminApi)
 app.route('/', apiSendMail)
 app.route('/', telegramApi)
 app.route('/', redeemApi)
+app.route('/', cfworkerCompatApi)
 
 const health_check = async (c: Context<HonoCustomType>) => {
 	const lang = c.req.raw.headers.get("x-lang") || c.env.DEFAULT_LANG;
