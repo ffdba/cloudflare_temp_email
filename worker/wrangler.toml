@@ -6,8 +6,8 @@ keep_vars = true
 
 [vars]
 PREFIX = "tmp"
-DEFAULT_DOMAINS = ["today.loc.cc"]
-DOMAINS = ["today.loc.cc"]
+DEFAULT_DOMAINS = ["today.loc.cc", "today11.cv"]
+DOMAINS = ["today.loc.cc", "today11.cv"]
 ENABLE_USER_CREATE_EMAIL = true
 ENABLE_USER_DELETE_EMAIL = true
 ENABLE_AUTO_REPLY = false
