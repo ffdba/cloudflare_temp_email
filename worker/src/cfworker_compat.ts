@@ -130,15 +130,30 @@ const listMessages = async (c: Context<HonoCustomType>) => {
     ).bind(email, limit).all();
     const messages = (results || []).map((row: Record<string, unknown>) => {
         const raw = typeof row.raw === "string" ? row.raw : "";
+        // D1 CURRENT_TIMESTAMP is UTC "YYYY-MM-DD HH:MM:SS". Emit explicit
+        // ISO-8601 UTC (and epoch) so clients comparing against a local-time
+        // baseline do not treat fresh mail as hours old.
+        const created = String(row.created_at || "");
+        const iso = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(created)
+            ? created.replace(" ", "T") + "Z"
+            : created;
+        const epoch = iso ? Math.floor(Date.parse(iso) / 1000) : 0;
         return {
             id: row.id,
             message_id: row.message_id || "",
             from: row.source || "",
+            sender: row.source || "",
             to_address: row.address || email,
+            recipient: row.address || email,
             email: row.address || email,
             subject: parseSubject(raw),
             body: raw,
-            created_at: row.created_at || "",
+            text: raw,
+            created_at: iso,
+            received_at: iso,
+            receivedDateTime: iso,
+            date: iso,
+            timestamp: epoch,
         };
     });
     return c.json({ ok: true, messages, count: messages.length });
