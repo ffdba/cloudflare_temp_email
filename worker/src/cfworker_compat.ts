@@ -22,6 +22,25 @@ const checkCompatAuth = (c: Context<HonoCustomType>): boolean => {
     );
 }
 
+// Diagnostic shape only (presence/lengths, never secret values) so a client
+// that gets 401 can tell an empty token from a mismatched one.
+const authDebug = (c: Context<HonoCustomType>) => {
+    const bearer = c.req.raw.headers.get("authorization") || "";
+    const xAdmin = c.req.raw.headers.get("x-admin-token") || "";
+    const token = xAdmin
+        || (bearer.toLowerCase().startsWith("bearer ") ? bearer.slice(7).trim() : "");
+    return {
+        has_authorization: bearer.length > 0,
+        has_x_admin_token: xAdmin.length > 0,
+        token_length: token.length,
+        admin_passwords_configured: getAdminPasswords(c).length,
+        admin_password_lengths: getAdminPasswords(c).map(p => p.length),
+    };
+}
+
+const unauthorized = (c: Context<HonoCustomType>) =>
+    c.json({ ok: false, error: "unauthorized", debug: authDebug(c) }, 401);
+
 const randomName = (length = 12): string => {
     const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
     const bytes = new Uint8Array(length);
@@ -31,7 +50,7 @@ const randomName = (length = 12): string => {
 
 const createMailboxes = async (c: Context<HonoCustomType>) => {
     if (!checkCompatAuth(c)) {
-        return c.json({ ok: false, error: "unauthorized" }, 401);
+        return unauthorized(c);
     }
     let domain = "";
     let count = 1;
@@ -96,7 +115,7 @@ const parseSubject = (raw: string): string => {
 
 const listMessages = async (c: Context<HonoCustomType>) => {
     if (!checkCompatAuth(c)) {
-        return c.json({ ok: false, error: "unauthorized" }, 401);
+        return unauthorized(c);
     }
     const query = c.req.query();
     const email = String(query.email || query.address || query.to_address || "")
